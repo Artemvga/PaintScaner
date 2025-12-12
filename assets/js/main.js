@@ -1,0 +1,487 @@
+/**
+ * Определяем платформу/браузер и выставляем классы на <html>.
+ * Это даёт «разделение на устройства» (для CSS/логики).
+ */
+function getDeviceInfo() {
+  const ua = navigator.userAgent || "";
+  const platform = navigator.platform || "";
+  const maxTouchPoints = navigator.maxTouchPoints || 0;
+
+  const isIpadOS = platform === "MacIntel" && maxTouchPoints > 1;
+  const isIOS = isIpadOS || /iPad|iPhone|iPod/i.test(ua);
+  const isAndroid = /Android/i.test(ua);
+
+  const isYandex = /YaBrowser/i.test(ua);
+  const isEdge = /Edg/i.test(ua);
+  const isOpera = /OPR|Opera/i.test(ua);
+  const isFirefox = /Firefox|FxiOS/i.test(ua);
+
+  const isChrome =
+    (/Chrome|CriOS|Chromium/i.test(ua) && !isEdge && !isOpera && !isYandex) ||
+    false;
+  const isSafari =
+    /Safari/i.test(ua) &&
+    !/CriOS|FxiOS|EdgiOS|OPiOS|YaBrowser/i.test(ua) &&
+    !isAndroid;
+
+  const isInApp =
+    /Instagram/i.test(ua) ||
+    /FBAN|FBAV/i.test(ua) ||
+    /Telegram/i.test(ua) ||
+    /TikTok/i.test(ua) ||
+    /VKClient|VKA/i.test(ua);
+
+  return {
+    ua,
+    isIOS,
+    isAndroid,
+    isSafari,
+    isChrome,
+    isYandex,
+    isInApp,
+  };
+}
+
+function applyDeviceClasses() {
+  const info = getDeviceInfo();
+  const root = document.documentElement;
+
+  root.classList.toggle("is-ios", !!info.isIOS);
+  root.classList.toggle("is-android", !!info.isAndroid);
+  root.classList.toggle("is-safari", !!info.isSafari);
+  root.classList.toggle("is-chrome", !!info.isChrome);
+  root.classList.toggle("is-yandex", !!info.isYandex);
+  root.classList.toggle("is-inapp", !!info.isInApp);
+
+  root.dataset.os = info.isIOS ? "ios" : info.isAndroid ? "android" : "other";
+  root.dataset.browser = info.isSafari
+    ? "safari"
+    : info.isYandex
+    ? "yandex"
+    : info.isChrome
+    ? "chrome"
+    : "other";
+
+  window.__DEVICE_INFO__ = info;
+  return info;
+}
+
+function updateViewportUnits() {
+  const root = document.documentElement;
+  const viewportHeight =
+    (window.visualViewport && window.visualViewport.height) ||
+    window.innerHeight ||
+    0;
+  if (!viewportHeight) return;
+  root.style.setProperty("--vh", `${viewportHeight * 0.01}px`);
+}
+
+// ======================================================
+// ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ПРЕДЗАГРУЗКИ РЕСУРСОВ
+// ======================================================
+
+/**
+ * Предзагрузка массива картинок.
+ * @param {string[]} urls - список путей к изображениям
+ * @returns {Promise<void[]>}
+ */
+function preloadImages(urls) {
+  const promises = urls.map((url) => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = img.onerror = () => resolve();
+      img.src = url;
+    });
+  });
+  return Promise.all(promises);
+}
+
+/**
+ * Предзагружаем шрифты, ключевые картинки и targets.mind.
+ * @param {(progress: number, text?: string) => void} onProgress
+ */
+async function preloadCoreAssets(onProgress) {
+  const images = [
+    "assets/png/BG_2.png",
+    "assets/png/Button_BG_Color.png",
+    "assets/png/Button_BG_White.png",
+    "assets/png/Button_Back.png",
+    "assets/png/POI_Dot.png",
+    "assets/png/Banner_ScanPicture.png",
+    "assets/png/Paint.png",
+  ];
+
+  // 1) ждём шрифты
+  const fontsReady = document.fonts ? document.fonts.ready : Promise.resolve();
+
+  if (onProgress) onProgress(0.15, "Загружаем шрифты…");
+  await fontsReady;
+
+  // 2) грузим изображения
+  if (onProgress) onProgress(0.55, "Загружаем изображения…");
+  await preloadImages(images);
+
+  // 3) пробуем заранее скачать targets.mind (AR-таргет)
+  if (onProgress) onProgress(0.85, "Проверяем AR-данные…");
+  try {
+    await fetch("targets.mind", { cache: "force-cache" });
+  } catch (e) {
+    console.warn("Не удалось предварительно загрузить targets.mind", e);
+  }
+
+  if (onProgress) onProgress(1, "Готово! Запускаем меню…");
+}
+
+// ======================================================
+// ГЛАВНОЕ МЕНЮ + ЭКРАН ИНСТРУКЦИИ (index.html)
+// ======================================================
+
+function initMenuPage() {
+  const preloader = document.querySelector('[data-screen="preloader"]');
+  const menuMain = document.querySelector('[data-screen="menu-main"]');
+  const screenInstructions = document.querySelector(
+    '[data-screen="menu-instructions"]'
+  );
+
+  if (!menuMain) return; 
+
+  const openInstructionsBtn = document.querySelector(
+    '[data-action="open-instructions"]'
+  );
+  const startArBtn = document.querySelector('[data-action="start-ar"]');
+  const backToMenuBtn = document.querySelector('[data-action="back-to-menu"]');
+
+  const barFill = document.querySelector(".preloader__bar-fill");
+  const labelEl = document.querySelector("[data-preloader-label]");
+
+  function updatePreloader(progress, text) {
+    const clamped = Math.max(0, Math.min(progress, 1));
+    if (barFill) {
+      barFill.style.width = `${clamped * 100}%`;
+    }
+    if (labelEl && text) {
+      labelEl.textContent = text;
+    }
+  }
+
+  function showScreen(screenToShow) {
+    const screens = [menuMain, screenInstructions];
+    screens.forEach((screen) => {
+      if (!screen) return;
+      screen.hidden = screen !== screenToShow;
+    });
+  }
+
+  // Асинхронный блок: сначала предзагружаем ресурсы, потом показываем меню
+  (async () => {
+    try {
+      await preloadCoreAssets(updatePreloader);
+    } catch (e) {
+      console.error("Preload failed", e);
+    }
+
+    if (preloader) {
+      preloader.style.display = "none";
+    }
+    showScreen(menuMain);
+  })();
+
+  // Открыть инструкцию
+  if (openInstructionsBtn) {
+    openInstructionsBtn.addEventListener("click", () => {
+      showScreen(screenInstructions);
+    });
+  }
+
+  // Назад в меню из инструкции
+  if (backToMenuBtn) {
+    backToMenuBtn.addEventListener("click", () => {
+      showScreen(menuMain);
+    });
+  }
+
+  // Переход в AR-сцену
+  if (startArBtn) {
+    startArBtn.addEventListener("click", () => {
+      window.location.href = "ar-scene.html";
+    });
+  }
+}
+
+// ======================================================
+// AR-СЦЕНА (ar-scene.html)
+// ======================================================
+
+function initArPage() {
+  const arRoot = document.querySelector("[data-ar-root]");
+  if (!arRoot) return;
+
+  // Элементы AR UI
+  const exitBtn = document.querySelector('[data-action="exit-to-menu"]');
+  const scanOverlay = document.querySelector("[data-ar-scan]");
+  const introOverlay = document.querySelector("[data-ar-intro]");
+  const introCloseBtn = document.querySelector('[data-action="close-intro"]');
+  const poiPanel = document.querySelector("[data-ar-poi-panel]");
+  const poiCloseBtn = document.querySelector('[data-action="close-poi"]');
+  const poiTitleEl = document.querySelector("[data-poi-title]");
+  const poiTextEl = document.querySelector("[data-poi-text]");
+
+  // Кнопка выхода слева сверху
+  if (exitBtn) {
+    exitBtn.addEventListener("click", () => {
+      window.location.href = "index.html";
+    });
+  }
+
+  // Контент для трёх точек интереса
+  const poiContent = {
+    1: {
+      title: "Потерянный портрет.",
+      text: `
+О существовании портрета Николая II долгое время не знали — он обнаружился
+лишь на аукционе в 1990-е годы. Тогда выяснилось, что после революции, когда
+большевики вывозили из Мариинского дворца картины, в зале Государственного
+совета нашли полотно Репина, а неподалёку — ещё одну раму. В ней и оказался
+портрет Николая II кисти Репина.
+      `.trim(),
+    },
+    2: {
+      title: "Художественные образы.",
+      text: `
+Созданные Репиным образы обладают самостоятельной художественной ценностью.
+Так, обер-прокурор Победоносцев изображён с бескровным лицом, стёртыми
+чертами и тусклым взглядом. Он словно воплощает мёртвый и мертвящий
+бюрократизм. Это один из немногих портретов, в которых заметно негативное
+отношение художника к своему персонажу.
+      `.trim(),
+    },
+    3: {
+      title: "Композиция.",
+      text: `
+Чтобы уравновесить и оживить композицию из десятков сидящих фигур, Репин
+предложил слева изобразить во весь рост графа Бобринского, а справа —
+служащего канцелярии. В центре он разместил государственного секретаря Плеве,
+читающего высочайший указ. Если мысленно соединить три стоящие фигуры,
+получится треугольник, создающий ощущение пространства и ясно выявляющий
+перспективу.
+      `.trim(),
+    },
+  };
+
+  // Флаг, чтобы вводная панель показалась только один раз
+  let introShown = false;
+  // Флаг, чтобы знать, отслеживается ли сейчас маркер (targetFound / targetLost)
+  let markerVisible = false;
+  // Флаг включённости хит-теста по POI:
+  // по умолчанию false — сначала пользователь читает вводную.
+  let poiTouchEnabled = false;
+
+  function showPoi(id) {
+    const content = poiContent[id];
+    if (!content) return;
+
+    if (poiTitleEl) poiTitleEl.textContent = content.title;
+    if (poiTextEl) poiTextEl.textContent = content.text;
+    if (poiPanel) poiPanel.hidden = false;
+  }
+
+  function setupPoiTouchHitTest(poiHits, poiGroup) {
+    const sceneEl = document.querySelector("a-scene");
+    if (!sceneEl || !poiHits.length) return;
+
+    const THREERef =
+      window.THREE || (window.AFRAME && window.AFRAME.THREE);
+    if (!THREERef) {
+      console.warn("THREE не найден, хит-тест по POI недоступен");
+      return;
+    }
+
+    function getPoiScreenPositions() {
+      const camera = sceneEl.camera;
+      if (!camera) return [];
+      const w =
+        window.innerWidth || document.documentElement.clientWidth || 1;
+      const h =
+        window.innerHeight || document.documentElement.clientHeight || 1;
+
+      const results = [];
+
+      poiHits.forEach((hit) => {
+        const idStr = hit.dataset.poi;
+        const id = parseInt(idStr, 10);
+        if (!id || !poiContent[id]) return;
+
+        const worldPos = new THREERef.Vector3();
+        hit.object3D.getWorldPosition(worldPos);
+
+        worldPos.project(camera);
+
+        const x = (worldPos.x * 0.5 + 0.5) * w;
+        const y = (-worldPos.y * 0.5 + 0.5) * h;
+
+        results.push({ id, x, y });
+      });
+
+      return results;
+    }
+
+    /**
+     * Обработка клика/тача по экрану: проверяем, попали ли мы
+     * в радиус вокруг одной из точек.
+     */
+    function handlePointer(evt) {
+      if (!poiGroup) return;
+
+      const introVisible = introOverlay && !introOverlay.hidden;
+      const poiPanelVisible = poiPanel && !poiPanel.hidden;
+      if (introVisible || poiPanelVisible) {
+        return;
+      }
+
+      if (!poiTouchEnabled) return;
+
+      const visibleAttr = poiGroup.getAttribute("visible");
+      const groupVisible =
+        visibleAttr === true || visibleAttr === "true";
+      if (!groupVisible) return;
+
+      if (!markerVisible) return;
+
+      const isTouch = evt.touches && evt.touches.length;
+      const clientX = isTouch ? evt.touches[0].clientX : evt.clientX;
+      const clientY = isTouch ? evt.touches[0].clientY : evt.clientY;
+      if (clientX == null || clientY == null) return;
+
+      const w =
+        window.innerWidth || document.documentElement.clientWidth || 1;
+      const h =
+        window.innerHeight || document.documentElement.clientHeight || 1;
+
+      const radius = Math.min(w, h) * 0.12;
+      const radiusSq = radius * radius;
+
+      const poiScreens = getPoiScreenPositions();
+      let bestId = null;
+      let bestDistSq = Infinity;
+
+      for (const p of poiScreens) {
+        const dx = clientX - p.x;
+        const dy = clientY - p.y;
+        const distSq = dx * dx + dy * dy;
+        if (distSq <= radiusSq && distSq < bestDistSq) {
+          bestDistSq = distSq;
+          bestId = p.id;
+        }
+      }
+
+      if (bestId != null) {
+        // Пользователь попал в POI → показываем панель
+        // и сразу выключаем хит-тест до закрытия панели.
+        poiTouchEnabled = false;
+        showPoi(bestId);
+      }
+    }
+
+    if (window.PointerEvent) {
+      window.addEventListener("pointerdown", handlePointer, { passive: true });
+    } else {
+      window.addEventListener("click", handlePointer);
+      window.addEventListener("touchstart", handlePointer, { passive: true });
+    }
+  }
+
+  function setupArLogic() {
+    const targetEntity = document.querySelector("#artwork-target");
+    const poiGroup = document.querySelector("#poi-group");
+    const poiHits = Array.from(document.querySelectorAll(".poi-hit"));
+
+    poiHits.forEach((hit) => {
+      const wrapper = hit.parentElement;
+      const icon = wrapper
+        ? wrapper.querySelector(".poi-icon")
+        : null;
+
+      if (!icon) return;
+
+      hit.addEventListener("mouseenter", () => {
+        icon.setAttribute("scale", "1.15 1.15 1.15");
+      });
+      hit.addEventListener("mouseleave", () => {
+        icon.setAttribute("scale", "1 1 1");
+      });
+    });
+
+    // Хит-тест по экрану (клик/тап в радиусе вокруг POI)
+    setupPoiTouchHitTest(poiHits, poiGroup);
+
+    if (introCloseBtn) {
+      introCloseBtn.addEventListener("click", () => {
+        if (introOverlay) introOverlay.hidden = true;
+        if (poiGroup) poiGroup.setAttribute("visible", "true");
+
+        setTimeout(() => {
+          poiTouchEnabled = true;
+        }, 1000);
+      });
+    }
+
+    // Закрытие панели точки интереса
+    if (poiCloseBtn) {
+      poiCloseBtn.addEventListener("click", () => {
+        if (poiPanel) poiPanel.hidden = true;
+
+        setTimeout(() => {
+          poiTouchEnabled = true;
+        }, 1000);
+      });
+    }
+
+    // Реакция на распознавание маркера MindAR
+    if (targetEntity) {
+      targetEntity.addEventListener("targetFound", () => {
+        markerVisible = true;
+
+        // Прячем экран "Сканируем"
+        if (scanOverlay) {
+          scanOverlay.style.display = "none";
+        }
+
+        // Первый раз показываем вводную панель
+        if (!introShown && introOverlay) {
+          introOverlay.hidden = false;
+          introShown = true;
+        }
+      });
+
+      // targetLost: маркер перестали видеть, но панель по ТЗ не закрываем.
+      targetEntity.addEventListener("targetLost", () => {
+        markerVisible = false;
+      });
+    }
+  }
+
+  setupArLogic();
+}
+
+// ======================================================
+// ТОЧКА ВХОДА ДЛЯ ОБЕИХ СТРАНИЦ
+// ======================================================
+
+document.addEventListener("DOMContentLoaded", () => {
+  applyDeviceClasses();
+
+  updateViewportUnits();
+  window.addEventListener("resize", updateViewportUnits, { passive: true });
+  window.addEventListener("orientationchange", updateViewportUnits, {
+    passive: true,
+  });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", updateViewportUnits, {
+      passive: true,
+    });
+  }
+  window.addEventListener("pageshow", updateViewportUnits);
+
+  initMenuPage(); 
+  initArPage();   
+});

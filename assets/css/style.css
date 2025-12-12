@@ -1,0 +1,662 @@
+@font-face {
+  font-family: "InterTight";
+  src: url("../font/InterTight-Regular.woff2") format("woff2"),
+       url("../font/InterTight-Regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "InterTight";
+  src: url("../font/InterTight-Medium.woff2") format("woff2"),
+       url("../font/InterTight-Medium.woff") format("woff");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "InterTight";
+  src: url("../font/InterTight-SemiBold.woff2") format("woff2"),
+       url("../font/InterTight-SemiBold.woff") format("woff");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "InterTight";
+  src: url("../font/InterTight-Bold.woff2") format("woff2"),
+       url("../font/InterTight-Bold.woff") format("woff");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --color-bg-overlay: rgba(0, 0, 0, 0.6);
+  --color-white: #ffffff;
+  --radius-lg: 24px;
+  --radius-pill: 999px;
+  --shadow-soft: 0 18px 45px rgba(0, 0, 0, 0.35);
+  --vh: 1vh;
+
+  --font-heading: "InterTight", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --font-body: "InterTight", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --font-ui: "InterTight", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+}
+
+/* =========================================
+   БАЗА
+   ========================================= */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  background: #000000;
+  color: var(--color-white);
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button {
+  font-family: inherit;
+}
+
+.page {
+  position: relative;
+  min-height: calc(var(--vh, 1vh) * 100);
+}
+
+/* =========================================
+   ФОН ГЛАВНОГО ЭКРАНА
+   ========================================= */
+
+.page-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+
+.page-bg__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.page-bg__overlay {
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg-overlay);
+}
+
+/* =========================================
+   ПРЕЛОАДЕР
+   ========================================= */
+
+.preloader {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  background: #000000;
+}
+
+.preloader__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  text-align: center;
+}
+
+.preloader__logo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.preloader__tagline {
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  opacity: 0.85;
+}
+
+.preloader__title {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.preloader__spinner {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #ffffff;
+  animation: preloaderSpin 0.8s linear infinite;
+}
+
+.preloader__bar {
+  position: relative;
+  width: min(260px, 70vw);
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.preloader__bar-fill {
+  position: absolute;
+  inset: 0;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #ff5f27 0%, #f130a0 100%);
+  transition: width 0.25s ease-out;
+}
+
+.preloader__label {
+  font-weight: 500;
+  font-size: 15px;
+  opacity: 0.9;
+}
+
+@keyframes preloaderSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================
+   ГЛАВНОЕ МЕНЮ
+   ========================================= */
+
+.page--menu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+}
+
+.menu {
+  width: 100%;
+  max-width: 480px;
+}
+
+.menu-card {
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: var(--radius-lg);
+  padding: 32px 24px 24px;
+  text-align: center;
+  box-shadow: var(--shadow-soft);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px);
+}
+
+.menu-kicker {
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 500;
+  opacity: 0.9;
+  margin: 0 0 8px;
+}
+
+.menu-title {
+  font-family: var(--font-heading);
+  font-size: clamp(28px, 5vw, 34px);
+  line-height: 1.2;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+
+.menu-text {
+  font-size: 16px;
+  line-height: 1.5;
+  opacity: 0.9;
+  margin: 0 0 28px;
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* =========================================
+   КНОПКИ
+   ========================================= */
+
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 100%;
+  padding: 14px 20px;
+  min-height: 48px;
+  border-radius: var(--radius-pill);
+  border: none;
+  background: transparent;
+  color: var(--color-white);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+  box-sizing: border-box;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.btn--primary {
+  background-image: url("../png/Button_BG_Color.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: var(--shadow-soft);
+}
+
+.btn--light {
+  background-image: url("../png/Button_BG_White.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: var(--shadow-soft);
+  color: #000000;
+}
+
+.btn:active {
+  transform: translateY(1px);
+  opacity: 0.9;
+}
+
+/* =========================================
+   ЭКРАН ИНСТРУКЦИИ
+   ========================================= */
+
+.screen {
+  position: relative;
+  min-height: calc(var(--vh, 1vh) * 100);
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 20px 16px;
+}
+
+.screen[hidden] {
+  display: none;
+}
+
+.screen-card {
+  width: 100%;
+  max-width: 520px;
+  background: rgba(0, 0, 0, 0.5);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 20px 16px;
+  backdrop-filter: blur(18px);
+}
+
+.screen-header {
+  padding-bottom: 4px;
+}
+
+.screen-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.screen-body {
+  margin-top: 8px;
+  margin-bottom: 12px;
+  overflow: auto;
+  max-height: calc(var(--vh, 1vh) * 100 - 200px);
+  padding-right: 4px;
+}
+
+.instruction-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.instruction-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.instruction-item__emoji {
+  font-size: 24px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.instruction-item__text h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.instruction-item__text p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  opacity: 0.9;
+}
+
+.screen-footer {
+  margin-top: 12px;
+}
+
+/* =========================================
+   SAFE-AREA ДЛЯ МОБИЛОК
+   ========================================= */
+
+.safe-area-top {
+  padding-top: calc(12px + env(safe-area-inset-top, 0px));
+}
+
+.safe-area-bottom {
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+/* =========================================
+   AR-СТРАНИЦА
+   ========================================= */
+
+.page--ar {
+  background: #000000;
+  overflow: hidden;
+}
+
+.page--ar a-scene {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: calc(var(--vh, 1vh) * 100);
+}
+
+.page--ar a-scene { 
+  z-index: 0;
+}
+
+.page--ar video,
+.page--ar canvas.a-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw !important;
+  height: calc(var(--vh, 1vh) * 100) !important;
+  object-fit: cover;
+  z-index: 0;          
+  pointer-events: none;
+}
+
+.ar-ui {
+  z-index: 10;       
+}
+
+.ar-ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ar-topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 12px 16px 0;
+  pointer-events: none;
+}
+
+.btn-back {
+  pointer-events: auto;
+  border: none;
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
+  background-image: url("../png/Button_Back.png");
+  background-size: contain;
+  background-position: center;
+  background-repeat: no-repeat;
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  padding: 0;
+  color: transparent;
+  font-size: 0;
+}
+
+/* =========================================
+   ОВЕРЛЕИ И ПАНЕЛИ В AR
+   ========================================= */
+
+.ar-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+}
+
+.ar-overlay--scan {
+  background: none;
+}
+
+.ar-overlay__inner {
+  max-width: 420px;
+  text-align: center;
+}
+
+.ar-overlay__image {
+  margin: 0 auto 16px;
+  width: min(280px, 70vw);
+}
+
+.ar-overlay__text {
+  margin: 0;
+  font-size: 15px;
+  opacity: 0.9;
+}
+
+.ar-overlay--panel {
+  background: radial-gradient(circle at top, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.9));
+  align-items: center;
+  justify-content: center;
+  padding: 16px 12px;
+}
+
+.ar-overlay[hidden] {
+  display: none;
+}
+
+.panel {
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.85);
+  border-radius: var(--radius-lg);
+  padding: 16px 16px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  max-width: 540px;
+  width: 100%;
+  max-height: calc(var(--vh, 1vh) * 100 - 40px);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(16px);
+
+  display: flex;
+  flex-direction: column;
+}
+
+.panel__title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.panel__text {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  opacity: 0.9;
+  white-space: pre-line;
+
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.panel__button {
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+/* =========================================
+   АДАПТИВ
+   ========================================= */
+
+@media (min-width: 768px) {
+  .menu-card {
+    padding: 40px 32px 28px;
+  }
+
+  .screen-card {
+    padding: 24px 24px 18px;
+  }
+
+  .panel {
+    padding: 20px 20px 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .menu-card {
+    padding: 24px 18px 20px;
+  }
+
+  .menu-title {
+    font-size: 26px;
+  }
+
+  .menu-text {
+    font-size: 14px;
+  }
+
+  .btn {
+    padding: 12px 18px;
+    font-size: 14px;
+  }
+
+  .ar-overlay--panel {
+    padding: 12px 10px;
+  }
+
+  .panel {
+    max-width: 420px;
+    max-height: calc(var(--vh, 1vh) * 100 - 24px);
+    padding: 14px 14px 10px;
+  }
+
+  .panel__title {
+    font-size: 15px;
+  }
+
+  .panel__text {
+    font-size: 13px;
+  }
+}
+
+@supports (height: 100dvh) {
+  .page--ar a-scene {
+    inset: 0;
+    width: 100dvw;
+    height: 100dvh;
+  }
+
+  .page--ar canvas.a-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100dvw !important;
+    height: 100dvh !important;
+  }
+
+  .page--ar video {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    width: 100dvw !important;
+    height: 100dvh !important;
+    transform: translate(-50%, -50%) !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+  }
+}
+
+@supports not (height: 100dvh) {
+  .page--ar a-scene {
+    inset: 0;
+    width: 100vw;
+    height: calc(var(--vh, 1vh) * 100);
+  }
+
+  .page--ar canvas.a-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw !important;
+    height: calc(var(--vh, 1vh) * 100) !important;
+  }
+
+  .page--ar video {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    width: 100vw !important;
+    height: calc(var(--vh, 1vh) * 100) !important;
+    transform: translate(-50%, -50%) !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+  }
+}
